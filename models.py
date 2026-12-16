@@ -1,13 +1,13 @@
 # models.py
 from datetime import datetime,timezone
-from app import db  # import the db instance from app.py
+from extensions import db  # import the db instance from extensions.py
 
 
 class User(db.Model):
     _tablename_ = "users"
 
     id = db.Column(db.Integer, primary_key=True)
-    full_name = db.Column(db.String(100), nullable=False)
+    username = db.Column(db.String(100), nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     email = db.Column(db.String(150), unique=True, nullable=False)
     phone = db.Column(db.String(20), nullable=True)
@@ -24,9 +24,10 @@ class User(db.Model):
     def to_dict(self):
         return {
             "id": self.id,
-            "full_name": self.full_name,
+            "username": self.username,
             "email": self.email,
             "phone": self.phone,
+            "role": self.role,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 

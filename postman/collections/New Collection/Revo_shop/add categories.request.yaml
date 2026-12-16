@@ -1,0 +1,15 @@
+$kind: http-request
+url: http://127.0.0.1:5000/categories
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"Electronics\",\r
+
+    \  \"slug\": \"electronics\",\r
+
+    \  \"description\": \"Laptop, mouse, monitor, dan perangkat elektronik lainnya\"\r
+
+    }"
+order: 1000

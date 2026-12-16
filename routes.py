@@ -1,16 +1,18 @@
 # routes.py (or add to app.py)
 from flask import jsonify, request
 from werkzeug.security import generate_password_hash
-from app import app, db
+#from app import app, db
 from models import User, Category, Product, Order, OrderItem
 from sqlalchemy.exc import IntegrityError
+from extensions import db  # import the db instance from extensions.py
+
 
 def init_routes(app):
     @app.route("/", methods=["GET"])
     def health_check():
-        return jsonify({"status": "ok"}), 200
+        return jsonify({"status": "ok", "message": "Revo_shop API aktif"}), 200
 
-  # ==================== USERS ====================
+    # ==================== USERS ====================
     @app.route("/users", methods=["GET"])
     def get_users():
         users = User.query.all()
@@ -20,17 +22,17 @@ def init_routes(app):
     def get_user(user_id):
         user = User.query.get(user_id)
         if not user:
-            return jsonify({"error": "User Not Found"}), 404
+            return jsonify({"error": "User tidak ditemukan"}), 404
         return jsonify({"data": user.to_dict()}), 200
 
     @app.route("/users", methods=["POST"])
     def create_user():
         data = request.get_json() or {}
-        if not all(k in data for k in ("full_name", "email", "password")):
-            return jsonify({"error": "full_name, email, and password are required"}), 400
+        if not all(k in data for k in ("username", "email", "password")):
+            return jsonify({"error": "username, email, dan password wajib diisi"}), 400
 
         user = User(
-            full_name=data["full_name"],
+            username=data["username"],
             email=data["email"],
             password_hash=generate_password_hash(data["password"]),
             phone=data.get("phone"),
@@ -38,88 +40,120 @@ def init_routes(app):
         )
         db.session.add(user)
         db.session.commit()
-        return jsonify({"message": "User created succesfully", "data": user.to_dict()}), 201
+        return jsonify({"message": "User berhasil dibuat", "data": user.to_dict()}), 201
 
     @app.route("/users/<int:user_id>/role", methods=["PUT"])
     def update_user_role(user_id):
         user = User.query.get(user_id)
         if not user:
-            return jsonify({"error": "User Not Found"}), 404
+            return jsonify({"error": "User tidak ditemukan"}), 404
 
         data = request.get_json() or {}
         if "role" not in data:
-            return jsonify({"error": "Field role is required"}), 400
+            return jsonify({"error": "Field role wajib diisi"}), 400
 
         user.role = data["role"]
         db.session.commit()
-        return jsonify({"message": "Role user updated", "data": user.to_dict()}), 200
+        return jsonify({"message": "Role user berhasil diupdate", "data": user.to_dict()}), 200
 
-   # ==================== PRODUCTS ====================
-   # GET all products
-@app.route('/products', methods=['GET'])
-def get_products():
-    # TODO: Query all products, return as JSON list
-    products = Product.query.all()
-    return jsonify([product.to_dict() for product in products]), 200
+    @app.route("/users/<int:user_id>", methods=["DELETE"])
+    def delete_user(user_id):
+        user = User.query.get(user_id)
+        if not user:
+            return jsonify({"error": "User tidak ditemukan"}), 404
 
-# POST — create a product
-@app.route('/products', methods=['POST'])
-def create_product():
-    data = request.get_json()
-    # TODO: Create a Product instance from 'data', add to session, commit, return 201
-    product = Product(
-        name = data.get('name'),
-        sku = data.get('sku'),
-        price = data.get('price'),
-        in_stock = data.get('in_stock'),
-    )
-    db.session.add(product)
-    db.session.commit()
-    return jsonify({
-        "message":"product is added",
-        "product": product.to_dict()
-        }), 201
+        db.session.delete(user)
+        db.session.commit()
+        return jsonify({"message": "User berhasil dihapus"}), 200
 
-# GET one product by ID
-@app.route('/products/<int:product_id>', methods=['GET'])
-def get_product(product_id):
-    # TODO: Fetch product by ID; return 404 if not found
-    product = Product.query.get(product_id)
-    if product:
-        return jsonify(product.to_dict()), 200
-    else:
-        return jsonify({"error":"product not found"}), 404
+    # ==================== CATEGORIES ====================
+    @app.route("/categories", methods=["GET"])
+    def get_categories():
+        categories = Category.query.all()
+        return jsonify({"data": [c.to_dict() for c in categories]}), 200
 
+    @app.route("/categories", methods=["POST"])
+    def create_category():
+        data = request.get_json() or {}
+        if not all(k in data for k in ("name", "slug")):
+            return jsonify({"error": "name dan slug wajib diisi"}), 400
 
-# PUT — update a product
-@app.route('/products/<int:product_id>', methods=['PUT'])
-def update_product(product_id):
-    data = request.get_json()
-    # TODO: Fetch product, update fields from data, commit, return updated product
-    product = Product.query.get(product_id)
-    if not product:
-         return jsonify({"error":"product not found"}), 404         
+        category = Category(
+            name=data["name"],
+            slug=data["slug"],
+            description=data.get("description"),
+        )
+        db.session.add(category)  
+        db.session.commit()
+        return jsonify({"message": "Category berhasil dibuat", "data": category.to_dict()}), 201
 
-    # update fields
-    if 'name' in data:
-        product.name = data['name']
-    if 'sku' in data:
-        product.sku = data['sku']
-    if 'price' in data:
-        product.price = data['price']
-    if 'in_stock' in data:
-        product.in_stock = data['in_stock']
+    # ==================== PRODUCTS ====================
+    @app.route("/products", methods=["GET"])
+    def get_products():
+        products = Product.query.all()
+        return jsonify({"data": [p.to_dict() for p in products]}), 200
 
-    db.session.commit()
-    return jsonify({
-            "message":"product is updated",
-            "product": product.to_dict()
-            }), 200
-    
-    
+    @app.route("/products", methods=["POST"])
+    def create_product():
+        data = request.get_json() or {}
+        if not all(k in data for k in ("category_id", "name", "sku", "price")):
+            return jsonify({"error": "category_id, name, sku, dan price wajib diisi"}), 400
 
+        product = Product(
+            category_id=data["category_id"],
+            name=data["name"],
+            sku=data["sku"],
+            description=data.get("description"),
+            price=data["price"],
+            stock_quantity=data.get("stock_quantity", 0),
+            is_active=data.get("is_active", True),
+        )
+        db.session.add(product)
+        db.session.commit()
+        return jsonify({"message": "Product berhasil dibuat", "data": product.to_dict()}), 201
 
+    # ==================== ORDERS ====================
+    @app.route("/orders", methods=["GET"])
+    def get_orders():
+        orders = Order.query.all()
+        return jsonify({"data": [o.to_dict() for o in orders]}), 200
 
+    @app.route("/orders", methods=["POST"])
+    def create_order():
+        data = request.get_json() or {}
+        if "user_id" not in data or not data.get("items"):
+            return jsonify({"error": "user_id dan items wajib diisi"}), 400
 
+        order = Order(
+            user_id=data["user_id"],
+            status=data.get("status", "pending"),
+            payment_method=data.get("payment_method"),
+            total_amount=0,
+        )
+        db.session.add(order)
+        db.session.flush()
 
-  
+        total = 0
+        for item in data["items"]:
+            product = Product.query.get(item["product_id"])
+            if not product:
+                db.session.rollback()
+                return jsonify({"error": f"Product ID {item['product_id']} tidak ditemukan"}), 404
+
+            qty = item["quantity"]
+            unit_price = product.price
+            total += unit_price * qty
+
+            order_item = OrderItem(
+                order_id=order.id,
+                product_id=product.id,
+                quantity=qty,
+                unit_price=unit_price,
+            )
+            db.session.add(order_item)
+
+        order.total_amount = total
+        db.session.commit()
+        return jsonify({"message": "Order berhasil dibuat", "data": order.to_dict()}), 201
+
+        

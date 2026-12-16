@@ -1,0 +1,7 @@
+$kind: http-request
+url: http://127.0.0.1:5000/users/2
+method: GET
+body:
+  type: json
+  content: "\r\n"
+order: 4000
