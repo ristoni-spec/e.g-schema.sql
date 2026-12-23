@@ -1,8 +1,8 @@
 """message
 
-Revision ID: 94ae3a86821d
-Revises: 2a5407063fe3
-Create Date: 2026-12-15 22:50:39.632342
+Revision ID: 048ca0a9dace
+Revises: 
+Create Date: 2026-12-23 11:34:42.447427
 
 """
 from alembic import op
@@ -10,8 +10,8 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '94ae3a86821d'
-down_revision = '2a5407063fe3'
+revision = '048ca0a9dace'
+down_revision = None
 branch_labels = None
 depends_on = None
 
@@ -71,7 +71,7 @@ def upgrade():
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.ForeignKeyConstraint(['order_id'], ['order.id'], ),
     sa.ForeignKeyConstraint(['product_id'], ['product.id'], ),
-    sa.PrimaryKeyConstraint('id', 'order_id', 'product_id')
+    sa.PrimaryKeyConstraint('id')
     )
     # ### end Alembic commands ###
 

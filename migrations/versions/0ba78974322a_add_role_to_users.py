@@ -1,8 +1,8 @@
 """add role to users
 
-Revision ID: 678e952a43e2
-Revises: 94ae3a86821d
-Create Date: 2026-12-15 22:56:54.101586
+Revision ID: 0ba78974322a
+Revises: 048ca0a9dace
+Create Date: 2026-12-23 11:43:40.471899
 
 """
 from alembic import op
@@ -10,8 +10,8 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '678e952a43e2'
-down_revision = '94ae3a86821d'
+revision = '0ba78974322a'
+down_revision = '048ca0a9dace'
 branch_labels = None
 depends_on = None
 

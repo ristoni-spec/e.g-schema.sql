@@ -10,7 +10,7 @@ from extensions import db  # import the db instance from extensions.py
 def init_routes(app):
     @app.route("/", methods=["GET"])
     def health_check():
-        return jsonify({"status": "ok", "message": "Revo_shop API aktif"}), 200
+        return jsonify({"status": "ok"}), 200
 
     # ==================== USERS ====================
     @app.route("/users", methods=["GET"])
@@ -156,4 +156,4 @@ def init_routes(app):
         db.session.commit()
         return jsonify({"message": "Order berhasil dibuat", "data": order.to_dict()}), 201
 
-        
+
