@@ -1,17 +1,16 @@
-# models.py
-from datetime import datetime,timezone
-from extensions import db  # import the db instance from extensions.py
+from datetime import datetime, timezone
+from extensions import db  # adjust this import to match your project structure
 
 
 class User(db.Model):
-    _tablename_ = "users"
+    __tablename__ = "users"
 
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(100), nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     email = db.Column(db.String(150), unique=True, nullable=False)
     phone = db.Column(db.String(20), nullable=True)
-    # Tambahan kolom role 
+    # Tambahan kolom role
     role = db.Column(db.String(50), nullable=False, server_default="user")
     created_at = db.Column(
         db.DateTime(timezone=True),
@@ -33,7 +32,7 @@ class User(db.Model):
 
 
 class Category(db.Model):
-    _tablename_ = "categories"
+    __tablename__ = "categories"
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), unique=True, nullable=False)
@@ -58,10 +57,10 @@ class Category(db.Model):
 
 
 class Product(db.Model):
-    _tablename_ = "products"
+    __tablename__ = "products"
 
     id = db.Column(db.Integer, primary_key=True)
-    category_id = db.Column(db.Integer, db.ForeignKey("category.id"), nullable=False)
+    category_id = db.Column(db.Integer, db.ForeignKey("categories.id"), nullable=False)
     name = db.Column(db.String(255), nullable=False)
     sku = db.Column(db.String(64), unique=True, nullable=False)
     description = db.Column(db.Text, nullable=True)
@@ -83,7 +82,7 @@ class Product(db.Model):
             "name": self.name,
             "sku": self.sku,
             "description": self.description,
-            "price": float(self.price),
+            "price": float(self.price) if self.price is not None else None,
             "stock_quantity": self.stock_quantity,
             "is_active": self.is_active,
             "created_at": self.created_at.isoformat() if self.created_at else None,
@@ -91,10 +90,10 @@ class Product(db.Model):
 
 
 class Order(db.Model):
-    _tablename_ = "orders"
+    __tablename__ = "orders"
 
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     status = db.Column(db.String(32), nullable=False, default="pending")
     total_amount = db.Column(db.Numeric(12, 2), nullable=False, default=0)
     payment_method = db.Column(db.String(50), nullable=True)
@@ -104,14 +103,16 @@ class Order(db.Model):
         nullable=False,
     )
 
-    items = db.relationship("OrderItem", backref="order", lazy=True, cascade="all, delete-orphan")
+    items = db.relationship(
+        "OrderItem", backref="order", lazy=True, cascade="all, delete-orphan"
+    )
 
     def to_dict(self):
         return {
             "id": self.id,
             "user_id": self.user_id,
             "status": self.status,
-            "total_amount": float(self.total_amount),
+            "total_amount": float(self.total_amount) if self.total_amount is not None else 0.0,
             "payment_method": self.payment_method,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "items": [item.to_dict() for item in self.items],
@@ -119,15 +120,15 @@ class Order(db.Model):
 
 
 class OrderItem(db.Model):
-    _tablename_ = "order_items"
+    __tablename__ = "order_items"
 
     id = db.Column(db.Integer, primary_key=True)
-    order_id = db.Column(db.Integer, db.ForeignKey("order.id"), nullable=False)
-    product_id = db.Column(db.Integer, db.ForeignKey("product.id"), nullable=False)
+    order_id = db.Column(db.Integer, db.ForeignKey("orders.id"), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey("products.id"), nullable=False)
     quantity = db.Column(db.Integer, nullable=False)
     unit_price = db.Column(db.Numeric(10, 2), nullable=False)
     created_at = db.Column(
-    db.DateTime(timezone=True),
+        db.DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
@@ -138,6 +139,6 @@ class OrderItem(db.Model):
             "order_id": self.order_id,
             "product_id": self.product_id,
             "quantity": self.quantity,
-            "unit_price": float(self.unit_price),
+            "unit_price": float(self.unit_price) if self.unit_price is not None else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }

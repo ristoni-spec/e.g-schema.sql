@@ -2,6 +2,7 @@
 .env
 .env.local
 *.env
+venv/
 
 # Database dumps and local runtime engines
 *.dump
